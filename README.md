@@ -4,11 +4,16 @@
 > 输入一部作品、一首诗、一段节选，或 2–3 部作品，得到**可教、可查、可讨论**的背景资料卡、阅读地图、比较矩阵、阅读任务与评价量规。
 
 <p>
+<a href="https://ikeyyyyyy.github.io/literature-reading/"><img alt="live demo" src="https://img.shields.io/badge/demo-online-059669" /></a>
 <img alt="license" src="https://img.shields.io/badge/license-MIT-1d4ed8" />
 <img alt="react" src="https://img.shields.io/badge/React-18-0f766e" />
 <img alt="vite" src="https://img.shields.io/badge/Vite-5-2563eb" />
 <img alt="tests" src="https://img.shields.io/badge/tests-60%20passed-059669" />
 </p>
+
+**在线演示**：<https://ikeyyyyyy.github.io/literature-reading/> ｜ **源码**：<https://github.com/ikeyyyyyy/literature-reading>
+
+> 打开即可用，无需配置任何 API Key（默认走本地模板模式，分析深度受限但结构完整）。
 
 ---
 
