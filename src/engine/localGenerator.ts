@@ -5,7 +5,7 @@
  * 真实性策略：
  *  1) 若匹配到内置教学档案（data/samples.ts），使用档案中的结构化信息，并标注“内置教学整理 · 未联网核验”；
  *  2) 若用户提供了原文，全部文本层结论（节奏、修辞、人称、意象、结构占比）来自 textAnalysis 的真实统计，
- *     证据为原文短引（≤ 40 字），不虚构页码与引文；
+ *     证据为原文短引（中文 ≤40 字 / 英文 ≤16 词），不虚构页码与引文；
  *  3) 两者都没有时，只输出“待补充/待核验”的框架与问题，绝不编造情节、人物或评论。
  */
 import type {
@@ -27,7 +27,7 @@ import type {
   WorkInput,
 } from '../types';
 import { LEVEL_LABEL } from '../types';
-import { analyzeText, countContentChars, detectRhetoric, paragraphOutline, splitSentences } from './textAnalysis';
+import { analyzeText, detectLanguage, detectRhetoric, lengthOf, paragraphOutline, splitSentences } from './textAnalysis';
 import { findProfile, type WorkProfile } from '../data/samples';
 import { pick } from './lang';
 
@@ -39,9 +39,15 @@ function sliceDepth<T>(arr: T[], depth: Depth): T[] {
   return arr.slice(0, Math.min(n, arr.length));
 }
 
+/** 原文短引：中文 ≤36 字；英文 ≤16 词（保留词间空格，否则引文不可读） */
 function shortQuote(text: string, max = 36): string | undefined {
-  const sentences = splitSentences(text).filter((s) => countContentChars(s) >= 6);
+  const lang = detectLanguage(text);
+  const sentences = splitSentences(text, lang).filter((s) => lengthOf(s, lang) >= (lang === 'en' ? 4 : 6));
   if (!sentences.length) return undefined;
+  if (lang === 'en') {
+    const words = sentences[0].replace(/\s+/g, ' ').trim().split(' ');
+    return words.length <= 16 ? words.join(' ') : `${words.slice(0, 16).join(' ')}…`;
+  }
   const s = sentences[0].replace(/\s+/g, '');
   if (s.length <= max) return s;
   return `${s.slice(0, max)}…`;
@@ -49,6 +55,39 @@ function shortQuote(text: string, max = 36): string | undefined {
 
 /** 从对话提示语中猜测人物名（仅作线索，需人工确认） */
 export function guessCharacters(text: string): CharacterItem[] {
+  const lang = detectLanguage(text);
+  if (lang === 'en') {
+    const stop = new Set([
+      'he', 'she', 'it', 'they', 'i', 'you', 'we', 'but', 'and', 'then', 'so', 'no', 'yes', 'what', 'who',
+      'why', 'how', 'when', 'where', 'this', 'that', 'there', 'here', 'his', 'her', 'their', 'the',
+    ]);
+    const counter = new Map<string, number>();
+    const re = /\b([A-Z][a-z]{2,})\s+(?:said|asked|replied|cried|whispered|answered|murmured|shouted)\b/g;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(text))) {
+      const name = m[1];
+      if (stop.has(name.toLowerCase())) continue;
+      counter.set(name, (counter.get(name) ?? 0) + 1);
+    }
+    if (!counter.size) {
+      // 退一步：统计句中反复出现的首字母大写词（人名/地名的近似线索）
+      const caps = text.match(/\b[A-Z][a-z]{2,}\b/g) ?? [];
+      const skip = /^(The|And|But|She|Her|He|His|They|Their|It|Its|When|Then|There|This|That|What|Why|How|With|For|Not|All|Now|Some|One|But)$/;
+      caps.forEach((w) => {
+        if (!skip.test(w)) counter.set(w, (counter.get(w) ?? 0) + 1);
+      });
+    }
+    return [...counter.entries()]
+      .filter(([, c]) => c >= 2)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 4)
+      .map(([name, count]) => ({
+        name,
+        traits: `文本中出现 ${count} 次（自动识别，需人工确认是人物名、地名还是普通名词）。`,
+        relation: '关系待补充：请结合原文补全人物之间的关系与立场。',
+        evidence: '由大写词与对话提示语的共现频率自动识别，仅作线索。',
+      }));
+  }
   const stop = new Set([
     '我', '你', '他', '她', '它', '我们', '你们', '他们', '她们', '大家', '有人', '别人', '自己',
     '这时', '后来', '于是', '但是', '可是', '然后', '所以', '如果', '因为', '一个', '那个', '什么',
@@ -120,8 +159,10 @@ function buildArchive(
         value: w.text
           ? pick(
               lang,
-              `已提供原文片段：${stats?.charCount ?? 0} 字 / ${stats?.sentenceCount ?? 0} 句，可支撑文本层分析。`,
-              `Primary text provided: ${stats?.charCount ?? 0} chars / ${stats?.sentenceCount ?? 0} sentences; text-level analysis is available.`,
+              `已提供原文片段：${stats?.language === 'en' ? `${stats?.wordCount ?? 0} 词` : `${stats?.charCount ?? 0} 字`} / ${stats?.sentenceCount ?? 0} 句，可支撑文本层分析（${
+                stats?.language === 'en' ? '英文按词统计' : '中文按字统计'
+              }）。`,
+              `Primary text provided: ${stats?.language === 'en' ? `${stats?.wordCount ?? 0} words` : `${stats?.charCount ?? 0} characters`} / ${stats?.sentenceCount ?? 0} sentences; text-level analysis is available.`,
             )
           : pick(lang, '未提供原文：仅能给出框架与问题，细读结论标为待核验。', 'No primary text: only framework and questions can be produced; close-reading claims are marked unverified.'),
         kind: w.text ? 'primary' : 'model',
@@ -141,10 +182,15 @@ function buildArchive(
     if (p) {
       fields.push({
         label: pick(lang, '内置档案许可', 'Built-in profile licence'),
-        value:
-          p.license === 'public-domain'
-            ? pick(lang, '公版作品；本项目仅使用元信息与教学整理，不含原文。', 'Public-domain work; only metadata and teaching notes are used. No primary text is bundled.')
-            : pick(lang, '项目原创示例文本，随仓库以 MIT 许可发布。', 'Original sample text written for this project, released under MIT.'),
+        value: p.license === 'public-domain'
+          ? p.includesText
+            ? pick(
+                lang,
+                '公版作品：本项目已收录全文，细读统计与短引可逐条对照原文复核。',
+                'Public-domain work: the full text is bundled, so every statistic and short quotation can be checked against it.',
+              )
+            : pick(lang, '公版作品；本项目仅使用元信息与教学整理，不含原文。', 'Public-domain work; only metadata and teaching notes are used. No primary text is bundled.')
+          : pick(lang, '项目原创示例文本，随仓库以 MIT 许可发布。', 'Original sample text written for this project, released under MIT.'),
         kind: 'primary',
       });
     }
@@ -228,17 +274,18 @@ function deriveStrategies(w: WorkInput): StrategyItem[] {
     ];
   }
   const stats = analyzeText(w.text);
+  const unit = stats.unit;
   const out: StrategyItem[] = [];
   if (stats.longSentenceRatio >= 0.25) {
     out.push({
       label: '长句推进',
-      desc: `长句占比 ${Math.round(stats.longSentenceRatio * 100)}%（≥30 字），信息在句末才收束，读者被要求“悬置理解”，常用于压缩时间或叠加情绪。`,
+      desc: `长句占比 ${Math.round(stats.longSentenceRatio * 100)}%（≥30 ${unit}），信息在句末才收束，读者被要求“悬置理解”，常用于压缩时间或叠加情绪。`,
     });
   }
   if (stats.shortSentenceRatio >= 0.3) {
     out.push({
       label: '短句断奏',
-      desc: `短句占比 ${Math.round(stats.shortSentenceRatio * 100)}%（≤8 字），以句号切出停顿，形成顿挫与克制感。`,
+      desc: `短句占比 ${Math.round(stats.shortSentenceRatio * 100)}%（≤8 ${unit}），以句号切出停顿，形成顿挫与克制感。`,
     });
   }
   if (stats.dialogueRatio >= 0.02) {
@@ -259,8 +306,8 @@ function deriveStrategies(w: WorkInput): StrategyItem[] {
       desc: `重复短语：${stats.repeatedPhrases.map((p) => `“${p.phrase}”×${p.count}`).join('、')}。重复处往往是主题的着力点。`,
     });
   }
-  if (stats.questionCount >= 2) {
-    out.push({ label: '疑问句式', desc: `全文 ${stats.questionCount} 处问句，以提问替代陈述，留出判断空间。` });
+  if (stats.questionCount >= 2 && stats.questionCount / Math.max(1, stats.sentenceCount) >= 0.04) {
+    out.push({ label: '疑问句式', desc: `全文 ${stats.questionCount} 处问句（约占句数 ${Math.round((stats.questionCount / Math.max(1, stats.sentenceCount)) * 100)}%），以提问替代陈述，留出判断空间。` });
   }
   if (!out.length) {
     out.push({ label: '平实推进', desc: '统计未见明显的句长/意象/对话偏向，文本以平实推进为主，需结合具体段落判断。' });
@@ -272,9 +319,14 @@ function deriveTone(w: WorkInput): string {
   if (!w.text) return '未提供原文，语气判断待核验。';
   const stats = analyzeText(w.text);
   const parts: string[] = [];
-  if (stats.exclamationCount >= 3) parts.push('感叹句偏多，情绪外显');
-  else parts.push('感叹句很少，情绪内敛');
-  if (stats.questionCount >= 2) parts.push('问句密度较高，带犹疑与自我质询');
+  // 用“每句感叹率”而不是绝对次数，避免长文被判定为“情绪外显”
+  const exRate = stats.exclamationCount / Math.max(1, stats.sentenceCount);
+  parts.push(
+    exRate >= 0.15
+      ? `感叹句偏多（${stats.exclamationCount} 处），情绪外显`
+      : `感叹句少（${stats.exclamationCount} 处），情绪多由叙述与细节承担`,
+  );
+  if (stats.questionCount >= 2) parts.push(`问句 ${stats.questionCount} 处，多出现在人物自我质询的位置`);
   if (stats.dialogueRatio >= 0.02) parts.push('对话与叙述交替，语气随人物切换');
   if (stats.shortSentenceRatio >= 0.3) parts.push('短句带来克制的顿挫');
   return `${parts.join('；')}。`;
@@ -364,12 +416,19 @@ function cellFor(work: WorkInput, profile: WorkProfile | undefined, dimension: s
   if (profile?.comparison?.[dimension]) {
     return {
       note: profile.comparison[dimension],
-      evidence: profile.license === 'public-domain' ? '转述自公版作品的情节/结构（未引用原文，未联网核验）' : '转述自本项目原创示例文本（可核对全文）',
+      evidence: profile.includesText
+        ? '据本项目收录的公版全文核对（可逐字复核）'
+        : profile.license === 'public-domain'
+          ? '转述自公版作品的情节/结构（未引用原文，未联网核验）'
+          : '转述自本项目原创示例文本（可核对全文）',
     };
   }
   const stats = work.text ? analyzeText(work.text) : undefined;
   if (dimension === '语言风格' && stats) {
-    return { note: stats.rhythmNote, evidence: `文本统计：句均 ${stats.avgSentenceLength} 字，短句占比 ${Math.round(stats.shortSentenceRatio * 100)}%` };
+    return {
+      note: stats.rhythmNote,
+      evidence: `文本统计：句均 ${stats.avgSentenceLength} ${stats.unit}，短句占比 ${Math.round(stats.shortSentenceRatio * 100)}%`,
+    };
   }
   if (dimension === '视角' && stats) {
     return { note: stats.rhythmNote.split('。')[0] + '。', evidence: '人称代词频次统计' };
@@ -517,21 +576,22 @@ function buildDimensions(works: WorkInput[], profiles: (WorkProfile | undefined)
     if (!chosen.includes(k)) chosen.push(k);
   };
 
-  if (/诗|poem|verse/.test(genres)) {
+  // 时代距离优先：先给出“只有放回历史语境才能解释”的切口，再按体裁补充
+  if (/古典|清|明|唐|宋|清末|民国|18\d\d|19[0-3]\d|Jazz|Victorian|Gilded|Edwardian/i.test(eras)) add('历史语境');
+  if (/诗|poem|verse/i.test(genres)) {
     add('声音与朗读');
     add('象征系统');
   }
-  if (/小说|故事|novel|fiction|短篇/.test(genres)) {
+  if (/小说|故事|novel|fiction|short story|短篇|novella/i.test(genres)) {
     add('人物关系网');
     add('叙事视角');
     add('空间/环境');
   }
-  if (/散文|essay|随笔/.test(genres)) {
+  if (/散文|essay|随笔/i.test(genres)) {
     add('空间/环境');
     add('伦理议题');
   }
-  if (/古典|清|明|唐|宋|1919|1925|清末|民国|19[0-3]\d/.test(eras)) add('历史语境');
-  if (/译|translat/.test(works.map((w) => w.notes).join(' '))) add('版本/翻译问题');
+  if (/译|translat/i.test(works.map((w) => w.notes).join(' '))) add('版本/翻译问题');
   if (opts.mode === 'compare') add('跨文化比较');
   add('批评争议');
 
@@ -787,7 +847,7 @@ export function generateGuide(opts: GenerateOptions): GuideResult {
     );
   }
 
-  const hasPrimaryText = works.some((w) => countContentChars(w.text) > 60);
+  const hasPrimaryText = works.some((w) => lengthOf(w.text) > 60);
   if (!hasPrimaryText && mode !== 'compare') {
     notices.push(
       pick(
@@ -840,9 +900,10 @@ export function generateGuide(opts: GenerateOptions): GuideResult {
     }
   });
   works.forEach((w) => {
-    if (w.text && countContentChars(w.text) < 200) {
+    if (w.text && lengthOf(w.text) < 200) {
+      const unit = detectLanguage(w.text) === 'en' ? '词' : '字';
       uncertainties.push(
-        pick(lang, `《${w.title || '该作品'}》提供的文本仅 ${countContentChars(w.text)} 字，句长/意象统计的代表性有限，结论应视为倾向而非定论。`, `Only ${countContentChars(w.text)} characters were provided for ${w.title || 'the work'}; sentence and imagery statistics are indicative, not conclusive.`),
+        pick(lang, `《${w.title || '该作品'}》提供的文本仅 ${lengthOf(w.text)} ${unit}，句长/意象统计的代表性有限，结论应视为倾向而非定论。`, `Only ${lengthOf(w.text)} ${unit === '词' ? 'words' : 'characters'} were provided for ${w.title || 'the work'}; sentence and imagery statistics are indicative, not conclusive.`),
       );
     }
     if (!w.author.trim() || !w.era.trim()) {

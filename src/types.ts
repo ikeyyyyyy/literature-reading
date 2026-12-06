@@ -105,7 +105,12 @@ export interface StructureItem {
 }
 
 export interface TextStats {
+  /** 检测到的原文语言：中文按“字”统计，英文按“词”统计 */
+  language: 'zh' | 'en';
+  /** 句长的计量单位：字 / 词 */
+  unit: '字' | '词';
   charCount: number;
+  wordCount: number;
   sentenceCount: number;
   avgSentenceLength: number;
   longestSentence: number;

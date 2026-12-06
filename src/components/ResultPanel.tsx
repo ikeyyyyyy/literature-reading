@@ -299,8 +299,16 @@ export function ResultPanel({ result }: { result: GuideResult }) {
           <details className="stats">
             <summary>文本统计（程序实测，可复核）</summary>
             <div className="kv-list">
-              <KeyValue label="字数 / 句数" value={`${readingMap.stats.charCount} 字 / ${readingMap.stats.sentenceCount} 句`} />
-              <KeyValue label="平均句长" value={`${readingMap.stats.avgSentenceLength} 字（最长 ${readingMap.stats.longestSentence} 字）`} />
+              <KeyValue
+                label={readingMap.stats.language === 'en' ? '词数 / 句数' : '字数 / 句数'}
+                value={`${
+                  readingMap.stats.language === 'en' ? readingMap.stats.wordCount : readingMap.stats.charCount
+                } ${readingMap.stats.unit} / ${readingMap.stats.sentenceCount} 句`}
+              />
+              <KeyValue
+                label="平均句长"
+                value={`${readingMap.stats.avgSentenceLength} ${readingMap.stats.unit}（最长 ${readingMap.stats.longestSentence} ${readingMap.stats.unit}）`}
+              />
               <KeyValue
                 label="长/短句占比"
                 value={`长句 ${Math.round(readingMap.stats.longSentenceRatio * 100)}% · 短句 ${Math.round(readingMap.stats.shortSentenceRatio * 100)}%`}
@@ -308,7 +316,11 @@ export function ResultPanel({ result }: { result: GuideResult }) {
               <KeyValue label="问句 / 感叹" value={`${readingMap.stats.questionCount} / ${readingMap.stats.exclamationCount}`} />
               <KeyValue
                 label="人称代词"
-                value={`我 ${readingMap.stats.person.first} · 你 ${readingMap.stats.person.second} · 他/她 ${readingMap.stats.person.third}`}
+                value={
+                  readingMap.stats.language === 'en'
+                    ? `I/we ${readingMap.stats.person.first} · you ${readingMap.stats.person.second} · he/she/they ${readingMap.stats.person.third}`
+                    : `我 ${readingMap.stats.person.first} · 你 ${readingMap.stats.person.second} · 他/她 ${readingMap.stats.person.third}`
+                }
               />
               <KeyValue
                 label="复沓短语"

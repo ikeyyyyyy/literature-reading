@@ -51,15 +51,21 @@ export function moduleMarkdown(result: GuideResult, key: ModuleKey): string {
       if (m.ending) parts.push(`**结局**：${m.ending}`);
       if (m.stats) {
         const s = m.stats;
+        const unit = s.unit;
         parts.push(
           `#### 文本统计（程序实测）\n\n${table(
             ['指标', '数值'],
             [
-              ['字数 / 句数', `${s.charCount} / ${s.sentenceCount}`],
-              ['平均句长', `${s.avgSentenceLength} 字`],
-              ['最短/最长句', `≤8 字占 ${Math.round(s.shortSentenceRatio * 100)}% / ≥30 字占 ${Math.round(s.longSentenceRatio * 100)}%`],
+              [s.language === 'en' ? '词数 / 句数' : '字数 / 句数', `${s.language === 'en' ? s.wordCount : s.charCount} / ${s.sentenceCount}`],
+              ['平均句长', `${s.avgSentenceLength} ${unit}`],
+              ['最短/最长句', `≤8 ${unit}占 ${Math.round(s.shortSentenceRatio * 100)}% / ≥30 ${unit}占 ${Math.round(s.longSentenceRatio * 100)}%`],
               ['问句 / 感叹句', `${s.questionCount} / ${s.exclamationCount}`],
-              ['人称代词', `我 ${s.person.first}、你 ${s.person.second}、他/她 ${s.person.third}`],
+              [
+                '人称代词',
+                s.language === 'en'
+                  ? `I/we ${s.person.first}、you ${s.person.second}、he/she/they ${s.person.third}`
+                  : `我 ${s.person.first}、你 ${s.person.second}、他/她 ${s.person.third}`,
+              ],
               ['重复短语', s.repeatedPhrases.length ? s.repeatedPhrases.map((p) => `“${p.phrase}”×${p.count}`).join('；') : '未检出明显复沓'],
             ],
           )}`,

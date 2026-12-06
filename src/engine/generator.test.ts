@@ -3,7 +3,7 @@ import type { GenerateOptions, Mode, WorkInput } from '../types';
 import { generateGuide } from './localGenerator';
 import { toMarkdown, moduleMarkdown } from './markdown';
 import { extractJson, mergeLLM } from '../services/llm';
-import { ORIGINAL_POEM, ORIGINAL_PROSE } from '../data/samples';
+import { STORY_OF_AN_HOUR } from '../data/samples';
 
 const work = (patch: Partial<WorkInput>): WorkInput => ({
   id: Math.random().toString(36).slice(2),
@@ -17,10 +17,16 @@ const work = (patch: Partial<WorkInput>): WorkInput => ({
   ...patch,
 });
 
+const GATSBY = () =>
+  work({ title: 'The Great Gatsby', author: 'F. Scott Fitzgerald', genre: '长篇小说（novel）', era: '1925' });
+const HOUR = () => work({ title: 'The Story of an Hour', author: 'Kate Chopin', genre: '短篇小说（short story）', era: '1894' });
+const WALLPAPER = () =>
+  work({ title: 'The Yellow Wallpaper', author: 'Charlotte Perkins Gilman', genre: '短篇小说（short story）', era: '1892' });
+
 function makeOpts(patch: Partial<GenerateOptions> = {}): GenerateOptions {
   return {
     mode: 'whole',
-    works: [work({ title: '孔乙己', author: '鲁迅', genre: '短篇小说', era: '1919' })],
+    works: [GATSBY()],
     lang: 'zh',
     level: 'senior',
     depth: 'standard',
@@ -37,7 +43,7 @@ function makeOpts(patch: Partial<GenerateOptions> = {}): GenerateOptions {
   };
 }
 
-describe('整部作品模式', () => {
+describe('整部作品模式（The Great Gatsby）', () => {
   const result = generateGuide(makeOpts({ mode: 'whole' }));
 
   it('输出关键转折、叙事时间线与人物，且结构完整', () => {
@@ -50,9 +56,18 @@ describe('整部作品模式', () => {
     expect(result.readingMap.conflict).toBeTruthy();
   });
 
-  it('时间线区分故事时间与叙述方式（倒叙/转述/预叙）', () => {
+  it('时间线区分故事时间与叙述方式（顺叙/倒叙/转述/预叙）', () => {
     const narrative = result.readingMap.timeline!.map((t) => t.narrative).join(' ');
-    expect(narrative).toMatch(/顺叙|转述|预叙|插叙/);
+    expect(narrative).toMatch(/顺叙|转述|预叙|倒叙|插叙/);
+  });
+
+  it('人物性格与关系都有叙述，且不写页码', () => {
+    const chars = result.readingMap.characters!;
+    expect(chars.some((c) => c.name.includes('Gatsby'))).toBe(true);
+    chars.forEach((c) => {
+      expect(c.traits.length).toBeGreaterThan(10);
+      expect(c.relation.length).toBeGreaterThan(6);
+    });
   });
 
   it('包含档案、背景、量规与来源，且标注未联网核验', () => {
@@ -75,7 +90,7 @@ describe('整部作品模式', () => {
 describe('未知作品（无档案、无原文）', () => {
   const result = generateGuide(
     makeOpts({
-      works: [work({ title: '某部未收录的长篇', author: '', era: '' })],
+      works: [work({ title: 'Some Unlisted Novel', author: '', era: '' })],
       depth: 'deep',
     }),
   );
@@ -93,65 +108,66 @@ describe('未知作品（无档案、无原文）', () => {
   });
 });
 
-describe('具体篇章细读模式', () => {
+describe('具体篇章细读模式（The Story of an Hour）', () => {
   const result = generateGuide(
     makeOpts({
       mode: 'close',
-      works: [
-        work({
-          title: '候鸟与站台',
-          author: '本项目原创（MIT）',
-          genre: '自由体抒情诗',
-          era: '当代',
-          text: ORIGINAL_POEM,
-        }),
-      ],
+      works: [HOUR()],
       hasPrimaryText: true,
     }),
   );
-
   it('基于原文统计给出修辞、节奏与写作策略', () => {
-    expect(result.readingMap.kind).toBe('close');
-    const devices = result.readingMap.rhetoric!.map((r) => r.device);
+    const withText = generateGuide(
+      makeOpts({ mode: 'close', works: [{ ...HOUR(), text: STORY_OF_AN_HOUR }], hasPrimaryText: true }),
+    );
+    expect(withText.readingMap.kind).toBe('close');
+    const devices = withText.readingMap.rhetoric!.map((r) => r.device);
     expect(devices).toContain('比喻');
-    expect(result.readingMap.rhetoric!.some((r) => r.detected)).toBe(true);
-    expect(result.readingMap.rhythmNote).toContain('平均句长');
-    expect(result.readingMap.strategies!.length).toBeGreaterThan(0);
-    expect(result.readingMap.stats!.charCount).toBeGreaterThan(80);
+    expect(withText.readingMap.rhetoric!.some((r) => r.detected)).toBe(true);
+    expect(withText.readingMap.rhythmNote).toContain('平均句长');
+    expect(withText.readingMap.strategies!.length).toBeGreaterThan(0);
+    expect(withText.readingMap.stats!.wordCount).toBeGreaterThan(900);
   });
 
-  it('修辞证据是原文短引，不超过 40 字的约束范围', () => {
-    const auto = result.readingMap.rhetoric!.filter((r) => r.detected);
-    expect(auto.length).toBeGreaterThan(0);
+  it('英文修辞证据是短引，且保留词间空格', () => {
+    const withText = generateGuide(
+      makeOpts({ mode: 'close', works: [{ ...HOUR(), text: STORY_OF_AN_HOUR }], hasPrimaryText: true }),
+    );
+    const auto = withText.readingMap.rhetoric!.filter((r) => r.detected);
+    expect(auto.length).toBeGreaterThan(2);
     auto.forEach((r) => {
       expect(r.example).toContain('原文短引');
-      expect(r.example.length).toBeLessThan(70);
+      expect(r.example.length).toBeLessThan(220);
+      expect(r.example).not.toMatch(/[a-z]{25,}/); // 不能把整段空格挤掉
     });
   });
 
   it('分析意象与语气', () => {
-    expect(result.readingMap.imagery!.length).toBeGreaterThan(0);
-    expect(result.readingMap.tone!.length).toBeGreaterThan(6);
+    const withText = generateGuide(
+      makeOpts({ mode: 'close', works: [{ ...HOUR(), text: STORY_OF_AN_HOUR }], hasPrimaryText: true }),
+    );
+    expect(withText.readingMap.imagery!.length).toBeGreaterThan(0);
+    expect(withText.readingMap.tone!.length).toBeGreaterThan(6);
   });
 
   it('没有原文时不伪造细读结论', () => {
     const blank = generateGuide(
-      makeOpts({
-        mode: 'close',
-        works: [work({ title: '无原文的作品', genre: '诗歌' })],
-      }),
+      makeOpts({ mode: 'close', works: [work({ title: 'An Unlisted Story', genre: '短篇小说（short story）' })] }),
     );
     expect(blank.readingMap.rhetoric ?? []).toEqual([]);
     expect(blank.readingMap.rhythmNote).toContain('待核验');
     expect(blank.notices.join(' ')).toContain('未提供原文');
   });
+
+  it('有档案但无原文时，仅把档案里的修辞标为“待核验”，不标记为程序实测', () => {
+    expect(result.readingMap.rhetoric!.length).toBeGreaterThan(0);
+    expect(result.readingMap.rhetoric!.every((r) => r.detected === false)).toBe(true);
+    expect(result.readingMap.rhythmNote).toContain('待核验');
+  });
 });
 
 describe('比较阅读模式', () => {
-  const twoWorks = [
-    work({ title: '孔乙己', author: '鲁迅', genre: '短篇小说', era: '1919' }),
-    work({ title: '背影', author: '朱自清', genre: '散文', era: '1925' }),
-  ];
+  const twoWorks = [HOUR(), WALLPAPER()];
 
   it('生成 9 维矩阵，每部作品都有独立证据', () => {
     const result = generateGuide(makeOpts({ mode: 'compare', works: twoWorks }));
@@ -181,6 +197,12 @@ describe('比较阅读模式', () => {
     const gaps = matrix.dimensions.flatMap((d) => d.cells).filter((c) => c.evidence === '证据缺口');
     expect(gaps.length).toBeGreaterThan(0);
     expect(matrix.balanceNote).toContain('证据缺口');
+  });
+
+  it('收录全文的作品，矩阵证据会注明“可逐字复核”', () => {
+    const result = generateGuide(makeOpts({ mode: 'compare', works: twoWorks }));
+    const theme = result.comparison!.dimensions.find((d) => d.dimension === '主题')!;
+    expect(theme.cells[0].evidence).toContain('全文');
   });
 });
 
@@ -251,31 +273,25 @@ describe('Markdown 导出', () => {
   });
 
   it('比较模式导出含矩阵表格', () => {
-    const md = toMarkdown(
-      generateGuide(
-        makeOpts({
-          mode: 'compare',
-          works: [
-            work({ title: '孔乙己', genre: '小说' }),
-            work({ title: '背影', genre: '散文' }),
-          ],
-        }),
-      ),
-    );
+    const md = toMarkdown(generateGuide(makeOpts({ mode: 'compare', works: [HOUR(), WALLPAPER()] })));
     expect(md).toContain('比较阅读矩阵');
     expect(md).toContain('| 维度 |');
   });
 
-  it('单模块导出可直接粘贴', () => {
-    const result = generateGuide(makeOpts({ mode: 'close', works: [work({ title: '旧钟表铺', genre: '散文', text: ORIGINAL_PROSE })] }));
+  it('单模块导出可直接粘贴，统计单位为“词”', () => {
+    const result = generateGuide(
+      makeOpts({ mode: 'close', works: [{ ...HOUR(), text: STORY_OF_AN_HOUR }], hasPrimaryText: true }),
+    );
     const map = moduleMarkdown(result, 'map');
     expect(map).toContain('**概述**');
     expect(map).toContain('文本统计');
+    expect(map).toContain('平均句长');
+    expect(map).toMatch(/平均句长 \| \d+(\.\d+)? 词/);
   });
 });
 
 describe('DeepSeek 结果合并', () => {
-  const base = generateGuide(makeOpts({ mode: 'compare', works: [work({ title: '孔乙己', genre: '小说' }), work({ title: '背影', genre: '散文' })] }));
+  const base = generateGuide(makeOpts({ mode: 'compare', works: [HOUR(), WALLPAPER()] }));
 
   it('合法 JSON 会覆盖维度与讨论问题', () => {
     const merged = mergeLLM(base, {
@@ -320,9 +336,7 @@ describe('DeepSeek 结果合并', () => {
 describe('模式与结果的对应关系', () => {
   const modes: Mode[] = ['whole', 'close', 'compare'];
   it.each(modes)('%s 模式都能产出完整结果', (mode) => {
-    const works = mode === 'compare'
-      ? [work({ title: '孔乙己', genre: '小说' }), work({ title: '背影', genre: '散文' })]
-      : [work({ title: '孔乙己', genre: '小说' })];
+    const works = mode === 'compare' ? [HOUR(), WALLPAPER()] : [GATSBY()];
     const r = generateGuide(makeOpts({ mode, works }));
     expect(r.archive.length).toBe(works.length);
     expect(r.rubric.length).toBe(4);

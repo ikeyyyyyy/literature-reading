@@ -54,14 +54,14 @@ export function WorkEditor({ work, index, mode, removable, onChange, onRemove }:
         <Field label="作品名" hint="必填">
           <TextInput
             value={work.title}
-            placeholder="例如：孔乙己"
+            placeholder="例如：The Great Gatsby"
             onChange={(e) => onChange({ title: e.target.value })}
           />
         </Field>
         <Field label="作者">
           <TextInput
             value={work.author}
-            placeholder="例如：鲁迅"
+            placeholder="例如：F. Scott Fitzgerald"
             onChange={(e) => onChange({ author: e.target.value })}
           />
         </Field>
@@ -78,7 +78,7 @@ export function WorkEditor({ work, index, mode, removable, onChange, onRemove }:
         <Field label="体裁">
           <TextInput
             value={work.genre}
-            placeholder="小说 / 散文 / 自由诗 / 戏剧…"
+            placeholder="novel / short story / poem / drama…"
             onChange={(e) => onChange({ genre: e.target.value })}
           />
         </Field>
@@ -87,7 +87,7 @@ export function WorkEditor({ work, index, mode, removable, onChange, onRemove }:
       <Field label="时代 / 版本备注">
         <TextInput
           value={work.era}
-          placeholder="例如：1919 / 人教版必修上册 / 张译本节选"
+          placeholder="例如：1925 / Penguin Modern Classics / 教材节选本"
           onChange={(e) => onChange({ era: e.target.value })}
         />
       </Field>

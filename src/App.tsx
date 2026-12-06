@@ -329,7 +329,8 @@ export default function App() {
               </button>
             </div>
             <p className="hero__meta">
-              示例使用公版作品元信息与原创文本，不含受版权保护的原文长段。无 API Key 亦可完整运行。
+              示例为三部公版英文小说（Gatsby / The Story of an Hour / The Yellow Wallpaper），中文解读 + 英文原文；
+              英文文本按“词”统计句长与人称。无 API Key 亦可完整运行。
             </p>
           </div>
           <div className="hero__art">
@@ -390,19 +391,19 @@ export default function App() {
               ) : null}
 
               <details className="sample-box">
-                <summary>载入原创示例文本（细读用）</summary>
+                <summary>载入公版英文原文（细读用）</summary>
                 <div className="sample-box__body">
                   {SAMPLE_TEXTS.map((s) => (
                     <button
                       key={s.id}
                       type="button"
                       className="btn btn--ghost btn--sm"
-                      onClick={() => updateWork(0, { text: s.text, title: s.label.replace(/^原创(诗|散文)《|》$/g, '') })}
+                      onClick={() => updateWork(0, { text: s.text, title: s.title })}
                     >
                       {s.label}
                     </button>
                   ))}
-                  <p className="tiny-note">原创文本随项目以 MIT 许可发布，可自由用于课堂。</p>
+                  <p className="tiny-note">两篇均为公有领域文本；《The Story of an Hour》为本项目收录全文，可逐条核对统计与短引。</p>
                 </div>
               </details>
 
@@ -464,7 +465,7 @@ export default function App() {
             <article>
               <h3>已知限制</h3>
               <ul>
-                <li>内置档案仅收录少量公版/原创示例，未收录作品只给框架，不编造情节。</li>
+                <li>内置档案仅收录 3 部公版英文小说，未收录作品只给框架，不编造情节；也可直接粘贴原文走统计路径。</li>
                 <li>浏览器直连 Tavily / Serper / DeepSeek 可能被 CORS 拦截，失败会明确回退。</li>
                 <li>扫描版 PDF 无文字层，需手动粘贴或用 OCR 预处理。</li>
                 <li>统计式分析无法替代细读，量规与问题需教师二次调整。</li>
@@ -476,7 +477,7 @@ export default function App() {
                 <li>原文解析全部在浏览器本地完成，不上传到本项目服务器（项目本身无后端）。</li>
                 <li>API Key 只存 localStorage；清除浏览器数据即删除。</li>
                 <li>仅可上传你有权使用的材料；不输出长段受版权保护的原文。</li>
-                <li>示例：鲁迅、朱自清作品为公版，仅用元信息与转述；《候鸟与站台》《旧钟表铺》为本项目原创。</li>
+                <li>示例：Fitzgerald、Chopin、Gilman 均为公有领域英文小说；前两者仅用元信息与转述，《The Story of an Hour》收录公版全文以便复核统计与短引。</li>
               </ul>
             </article>
           </div>

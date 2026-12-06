@@ -1,40 +1,30 @@
-# 截图目录（占位说明）
+# 界面截图
 
-本仓库**尚未包含实际截图**：构建环境中无法下载 Chromium（下载三次均超时），因此没有生成界面截图。
-为避免"README 说有截图、仓库里却没有"的失真，这里只保留命名约定与取图步骤。
-
-## 取图步骤（任选其一）
-
-**方式 A：浏览器自带**
-
-1. `npm run dev`，打开 http://localhost:5173
-2. F12 打开开发者工具 → `Ctrl+Shift+P` → 输入 `Capture full size screenshot`
-3. 按下面命名保存到本目录
-
-**方式 B：Playwright**
-
-```bash
-npx playwright install chromium
-npx playwright screenshot --full-page --viewport-size=1440,900 http://localhost:5173 01-home.png
-# 点击"一键体验整部作品"后再次截图 → 02-whole.png
-```
-
-**方式 C：agent-browser（如已安装）**
-
-```bash
-agent-browser open http://localhost:5173
-agent-browser screenshot --full-page
-agent-browser close
-```
-
-## 命名约定
+本目录包含由本地运行版本**实拍**的界面截图（`agent-browser` 驱动 Chromium；桌面视口 1280×620，移动视口 390×844 @2x）。所有截图均为当前版本的浅色主题，示例作品为三篇英文公版小说。
 
 | 文件 | 内容 |
 | --- | --- |
-| `01-home.png` | 首页：Hero 插画 + 三种模式卡 + 左侧参数面板 |
-| `02-whole.png` | 整部作品模式结果（时间线 / 关键转折 / 人物表） |
-| `03-close.png` | 细读模式结果（修辞"程序实测"条目标记 / 节奏 / 文本统计折叠区） |
-| `04-compare.png` | 比较阅读矩阵（建议截 3 部作品、含"证据缺口"的状态） |
-| `05-mobile.png` | 移动端布局（≤640px，可用 DevTools 设备模拟） |
+| `01-home.png` | 首页：Hero 插画 + 三种模式卡 + 示例说明 + 左侧参数面板（整页） |
+| `02-whole.png` | 整部作品模式：*The Great Gatsby* 作品档案（作者 / 时代 / 体裁 / 文本状态 / 许可） |
+| `03-close.png` | 细读模式：修辞与写作策略表（比喻 / 拟人 / 反问 / 对比 / 夸张，标 **程序实测**，证据为英文短引） |
+| `04-compare.png` | 比较阅读矩阵：“The Story of an Hour” × “The Yellow Wallpaper”，每格带证据标签 |
+| `05-mobile.png` | 移动端（390×844）单列布局 |
 
-截图建议使用浅色主题（IDE/系统均为浅色），与页面设计一致。
+## 重拍命令
+
+```bash
+npm run dev     # 另开终端
+
+agent-browser open http://localhost:5173
+agent-browser screenshot docs/screenshots/01-home.png --full        # 整页
+agent-browser eval "document.querySelectorAll('.hero__cta button')[0].click()"   # 整部作品
+agent-browser screenshot docs/screenshots/02-whole.png              # 视口截图
+agent-browser eval "document.querySelectorAll('.hero__cta button')[1].click()"   # 细读
+agent-browser eval "(()=>{const el=[...document.querySelectorAll('h4')].find(e=>e.textContent.includes('修辞'));window.scrollTo(0,el.getBoundingClientRect().top+window.scrollY-150);return 'ok'})()"
+agent-browser screenshot docs/screenshots/03-close.png
+agent-browser set viewport 390 844 2                                # 移动端
+agent-browser open http://localhost:5173
+agent-browser screenshot docs/screenshots/05-mobile.png --full
+```
+
+或用 Playwright：`npx playwright screenshot --full-page --viewport-size=1440,900 http://localhost:5173 01-home.png`。
