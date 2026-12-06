@@ -186,14 +186,14 @@ npm run typecheck  # 仅类型检查
 
 ## 截图与界面说明
 
-> 以下截图由本地运行版本实拍（`agent-browser` 驱动 Chromium，桌面 1280×620、移动 390×844）。若图片未显示，说明仓库尚未提交二进制文件，可按下面的命令自行重拍。
+> 以下截图由本地运行版本实拍（`agent-browser` 驱动 Chromium，桌面 1280×900、移动 390×844），已随仓库提交，位于 `docs/screenshots/`。
 >
 > 重拍命令：
 >
 > 1. `npm run dev` → 浏览器打开 `http://localhost:5173`，按 F12 → Ctrl+Shift+P → 输入 `Capture full size screenshot`；
 > 2. 或安装 Playwright 后：`npx playwright screenshot --full-page http://localhost:5173 docs/screenshots/01-home.png`。
 
-| 文件（约定命名） | 应包含的内容 |
+| 文件 | 内容 |
 | --- | --- |
 | `docs/screenshots/01-home.png` | 首页：Hero 插画、三种模式卡、示例说明、左侧参数面板 |
 | `docs/screenshots/02-whole.png` | 整部作品模式：《The Great Gatsby》档案（作者/时代/体裁/文本状态/许可） |
