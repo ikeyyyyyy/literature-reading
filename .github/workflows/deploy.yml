@@ -20,11 +20,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # 首次运行时若 Pages 尚未启用，此步骤会自动把 Source 设为 GitHub Actions
+      # 读取 Pages 站点元信息（base_path / origin）
+      # 注意：仓库需先在 Settings → Pages → Source 选择 "GitHub Actions"。
+      # 不在此处用 enablement: true 自动启用 —— 它需要 admin 权限，
+      # 会让 fork 本项目的用户因 GITHUB_TOKEN 权限不足而构建失败。
       - name: Configure Pages
+        id: pages
         uses: actions/configure-pages@v5
-        with:
-          enablement: true
 
       - uses: actions/setup-node@v4
         with:

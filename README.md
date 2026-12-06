@@ -274,7 +274,7 @@ literature-reading-guide/
 ### 方式一：GitHub Actions（推荐，仓库已内置）
 
 1. 把代码推到 GitHub 的 `main` 分支；
-2. 仓库 **Settings → Pages → Build and deployment → Source** 选择 **GitHub Actions**；
+2. 仓库 **Settings → Pages → Build and deployment → Source** 选择 **GitHub Actions**（**必须先做这一步**，否则 `deploy-pages` 会报 `Resource not accessible by integration`）；
 3. 推送后 Actions 会自动执行 `npm ci` → `typecheck` → `test` → `build` → 发布；
 4. 访问 `https://ikeyyyyyy.github.io/literature-reading/`（仓库 Settings → Pages 里的实际地址为准）。
 
