@@ -105,8 +105,8 @@
 
 ```bash
 # 1. 获取代码
-git clone https://github.com/<your-name>/literature-reading-guide.git
-cd literature-reading-guide
+git clone https://github.com/ikeyyyyyy/literature-reading.git
+cd literature-reading
 
 # 2. 安装依赖
 npm install
@@ -276,9 +276,11 @@ literature-reading-guide/
 1. 把代码推到 GitHub 的 `main` 分支；
 2. 仓库 **Settings → Pages → Build and deployment → Source** 选择 **GitHub Actions**；
 3. 推送后 Actions 会自动执行 `npm ci` → `typecheck` → `test` → `build` → 发布；
-4. 访问 `https://<your-name>.github.io/literature-reading-guide/`。
+4. 访问 `https://ikeyyyyyy.github.io/literature-reading/`（仓库 Settings → Pages 里的实际地址为准）。
 
 > `vite.config.ts` 中 `base: './'` 使用相对路径，**无需**改成 `/<repo>/`，部署在项目子路径或自定义域名根路径都可以。
+
+> Pages 仅在 **Actions 首次运行成功 + Pages Source 设为 GitHub Actions** 后才可访问；在此之前该地址会返回 404，属正常现象。
 
 ### 方式二：手动发布 dist
 
@@ -295,14 +297,22 @@ npx gh-pages -d dist          # 或手动把 dist/ 内容推到 gh-pages 分支
 
 ## GitHub 发布步骤
 
-本项目已在本地完成 `git init` 与首次提交。若你要发布到自己的账号：
+本仓库地址：**<https://github.com/ikeyyyyyy/literature-reading>**（已推送 `main` 分支）。
+
+```bash
+git clone https://github.com/ikeyyyyyy/literature-reading.git
+cd literature-reading
+npm install && npm run dev
+```
+
+若你要 fork 到自己账号重新发布：
 
 ```bash
 # 1. 在 GitHub 新建空仓库（不要勾选 README/LICENSE）
-#    假设仓库地址为 https://github.com/<your-name>/literature-reading-guide.git
+#    假设仓库地址为 https://github.com/<your-name>/literature-reading.git
 
 # 2. 关联远程并推送
-git remote add origin https://github.com/<your-name>/literature-reading-guide.git
+git remote add origin https://github.com/<your-name>/literature-reading.git
 git branch -M main
 git push -u origin main
 
