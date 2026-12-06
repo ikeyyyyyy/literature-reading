@@ -237,14 +237,15 @@ npm run typecheck  # 仅类型检查
 | 样式 | 原生 CSS（CSS 变量 + 网格） | 无 UI 框架，便于审计与二次改色 |
 
 ```
-literature-reading-guide/
+literature-reading/
 ├─ .github/workflows/deploy.yml   # Pages 自动部署（构建 + 类型检查 + 测试）
 ├─ docs/screenshots/              # 界面截图
 ├─ index.html
 ├─ package.json
 ├─ tsconfig.json
 ├─ vite.config.ts                 # base:'./' + vitest 配置
-├─ LICENSE                        # MIT（含示例文本版权说明）
+├─ LICENSE                        # MIT（标准全文）
+├─ NOTICE.md                      # 示例文本版权状态与引用规则
 ├─ src/
 │  ├─ main.tsx / App.tsx          # 入口与状态编排（来源构建、检索、增强、回退）
 │  ├─ App.test.ts                 # 首屏冒烟渲染（无 DOM 环境）
@@ -353,6 +354,7 @@ npm test && npm run build  # 全绿再推
   - “The Story of an Hour”（Chopin, 1894）：**收录全文**（据 Kate Chopin International Society 校勘文本，1895 年 *St. Louis Life* 重刊版），故细读统计与短引可逐字复核；
   - “The Yellow Wallpaper”（Gilman, 1892）：**不含全文**（约 6,000 词，建议课堂使用完整版本），仅元信息与转述。
 - 生成内容可能包含模型推断，用于命题、发表或正式出版前必须人工核验。
+- 许可与逐条版权说明见 [LICENSE](LICENSE)（MIT，覆盖源代码与教学整理文字）与 [NOTICE.md](NOTICE.md)（示例文本版权状态）。
 
 ---
 

@@ -1,6 +1,6 @@
 MIT License
 
-Copyright (c) 2026 Literature Reading & Comparative Reading Guide contributors
+Copyright (c) 2026 ikeyyyyyy
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -19,20 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-关于示例文本（均为公有领域的英文小说）：
-
-- *The Great Gatsby*（F. Scott Fitzgerald, 1925）。作者 1940 年去世，中国（作者逝世后 50 年）、
-  美国（2021 年起）、欧盟（作者逝世后 70 年）均已进入公有领域。本项目**不收录其原文**，
-  仅在 `src/data/samples.ts` 中使用人工整理的教学元信息（体裁、结构、人物、转折、常见争议），
-  所有表述为转述而非引用，未标注页码。
-- “The Story of an Hour”（Kate Chopin, 1894）。公有领域。本项目**收录全文**（据 Kate Chopin
-  International Society 校勘文本，即 1895 年 *St. Louis Life* 重刊版），用于演示“可逐字复核”的
-  文本统计与短引。该文本本身属于公有领域，不受本 MIT 许可限制。
-- “The Yellow Wallpaper”（Charlotte Perkins Gilman, 1892）。公有领域。本项目**不收录其原文**
-  （篇幅约 6,000 词），仅使用教学元信息与转述。
-
-本 MIT 许可覆盖的是**本项目的源代码与教学整理文字**，不覆盖任何仍受版权保护的作品原文。
-使用者上传或粘贴的材料，其版权与使用权由使用者自行负责。
